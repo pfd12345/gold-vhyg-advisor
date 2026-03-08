@@ -10,6 +10,7 @@ import {
   SETTINGS_KEY,
 } from "@/lib/types";
 import { CURATED_TICKERS } from "@/lib/tickers";
+import { loggedFetch } from "@/lib/clientLogger";
 
 type Slot = "A" | "B";
 
@@ -105,7 +106,7 @@ export default function SettingsPage() {
     setSearching(true);
     setSearchError(null);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const res = await loggedFetch(`/api/search?q=${encodeURIComponent(q)}`);
       const json = await res.json();
       if (json.error) throw new Error(json.error);
       setSearchResults(json.data || []);

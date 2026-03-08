@@ -1,20 +1,41 @@
+export interface TickerConfig {
+  symbol: string;
+  name: string;
+  type?: string;
+  currency?: string;
+}
+
+export interface TickerSettings {
+  tickerA: TickerConfig;
+  tickerB: TickerConfig;
+}
+
+export const DEFAULT_SETTINGS: TickerSettings = {
+  tickerA: { symbol: "GLD", name: "SPDR Gold Trust", type: "ETF", currency: "USD" },
+  tickerB: { symbol: "VHYG", name: "Vanguard FTSE All-World ETF", type: "ETF", currency: "USD" },
+};
+
+export const SETTINGS_KEY = "tickerSettings";
+
 export interface PriceData {
   date: string;
-  goldPrice: number;
-  vhygPrice: number;
-  goldChange: number;
-  vhygChange: number;
+  priceA: number;
+  priceB: number;
+  changeA: number;
+  changeB: number;
 }
 
 export interface MetricsData {
-  goldCurrentPrice: number;
-  vhygCurrentPrice: number;
-  gold30dReturn: number;
-  vhyg30dReturn: number;
-  gold90dReturn: number;
-  vhyg90dReturn: number;
-  goldVolatility: number;
-  vhygVolatility: number;
+  symbolA: string;
+  symbolB: string;
+  currentPriceA: number;
+  currentPriceB: number;
+  return30dA: number;
+  return30dB: number;
+  return90dA: number;
+  return90dB: number;
+  volatilityA: number;
+  volatilityB: number;
   correlationCoeff: number;
   ratio: number;
 }
@@ -29,7 +50,7 @@ export interface NewsItem {
 }
 
 export interface RecommendationResult {
-  action: "SWAP_TO_GOLD" | "SWAP_TO_VHYG" | "HOLD" | "REBALANCE";
+  action: "SWAP_TO_A" | "SWAP_TO_B" | "HOLD" | "REBALANCE";
   confidence: "HIGH" | "MEDIUM" | "LOW";
   reasoning: string;
   keyFactors: string[];
@@ -40,4 +61,13 @@ export interface RecommendationResult {
 export interface ApiResponse<T> {
   data?: T;
   error?: string;
+}
+
+export interface TickerSearchResult {
+  symbol: string;
+  name: string;
+  type: string;
+  region: string;
+  currency: string;
+  matchScore: string;
 }

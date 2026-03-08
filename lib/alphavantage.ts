@@ -17,7 +17,7 @@ async function fetchDailyPrices(
   symbol: string,
   outputsize: "compact" | "full" = "compact"
 ): Promise<{ date: string; close: number }[]> {
-  const url = `${BASE_URL}?function=TIME_SERIES_DAILY&symbol=${symbol}&outputsize=${outputsize}&apikey=${API_KEY}`;
+  const url = `${BASE_URL}?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(symbol)}&outputsize=${outputsize}&apikey=${API_KEY}`;
   const response = await fetch(url, { next: { revalidate: 3600 } });
 
   if (!response.ok) {
@@ -46,14 +46,11 @@ async function fetchDailyPrices(
 
 function calculateVolatility(prices: number[]): number {
   if (prices.length < 2) return 0;
-  const returns = prices
-    .slice(1)
-    .map((price, i) => Math.log(price / prices[i]));
+  const returns = prices.slice(1).map((price, i) => Math.log(price / prices[i]));
   const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
   const variance =
-    returns.reduce((sum, r) => sum + Math.pow(r - mean, 2), 0) /
-    returns.length;
-  return Math.sqrt(variance * 252) * 100; // annualised volatility %
+    returns.reduce((sum, r) => sum + Math.pow(r - mean, 2), 0) / returns.length;
+  return Math.sqrt(variance * 252) * 100; // annualised %
 }
 
 function calculateCorrelation(x: number[], y: number[]): number {
@@ -67,72 +64,65 @@ function calculateCorrelation(x: number[], y: number[]): number {
     (sum, xi, i) => sum + (xi - xMean) * (ySlice[i] - yMean),
     0
   );
-  const xStd = Math.sqrt(
-    xSlice.reduce((sum, xi) => sum + Math.pow(xi - xMean, 2), 0)
-  );
-  const yStd = Math.sqrt(
-    ySlice.reduce((sum, yi) => sum + Math.pow(yi - yMean, 2), 0)
-  );
+  const xStd = Math.sqrt(xSlice.reduce((sum, xi) => sum + Math.pow(xi - xMean, 2), 0));
+  const yStd = Math.sqrt(ySlice.reduce((sum, yi) => sum + Math.pow(yi - yMean, 2), 0));
   if (xStd === 0 || yStd === 0) return 0;
   return numerator / (xStd * yStd);
 }
 
-export async function getPriceData(): Promise<{
-  chartData: PriceData[];
-  metrics: MetricsData;
-}> {
-  // GLD is the SPDR Gold ETF used as gold proxy; VHYG trades on LSE
-  const [goldData, vhygData] = await Promise.all([
-    fetchDailyPrices("GLD"),
-    fetchDailyPrices("VHYG"),
+export async function getPriceData(
+  symbolA: string,
+  symbolB: string
+): Promise<{ chartData: PriceData[]; metrics: MetricsData }> {
+  const [dataA, dataB] = await Promise.all([
+    fetchDailyPrices(symbolA),
+    fetchDailyPrices(symbolB),
   ]);
 
-  // Align dates
-  const goldMap = new Map(goldData.map((d) => [d.date, d.close]));
-  const vhygMap = new Map(vhygData.map((d) => [d.close, d.close]));
-  const vhygDates = new Map(vhygData.map((d) => [d.date, d.close]));
+  const mapA = new Map(dataA.map((d) => [d.date, d.close]));
+  const mapB = new Map(dataB.map((d) => [d.date, d.close]));
 
-  const commonDates = goldData
+  const commonDates = dataA
     .map((d) => d.date)
-    .filter((date) => vhygDates.has(date))
-    .slice(-90); // last 90 trading days for chart
+    .filter((date) => mapB.has(date))
+    .slice(-90); // last 90 trading days
 
   const chartData: PriceData[] = commonDates.map((date, i) => {
-    const goldPrice = goldMap.get(date) || 0;
-    const vhygPrice = vhygDates.get(date) || 0;
-    const prevGold = i > 0 ? goldMap.get(commonDates[i - 1]) || goldPrice : goldPrice;
-    const prevVhyg = i > 0 ? vhygDates.get(commonDates[i - 1]) || vhygPrice : vhygPrice;
+    const priceA = mapA.get(date) || 0;
+    const priceB = mapB.get(date) || 0;
+    const prevA = i > 0 ? mapA.get(commonDates[i - 1]) || priceA : priceA;
+    const prevB = i > 0 ? mapB.get(commonDates[i - 1]) || priceB : priceB;
     return {
       date,
-      goldPrice,
-      vhygPrice,
-      goldChange: prevGold !== 0 ? ((goldPrice - prevGold) / prevGold) * 100 : 0,
-      vhygChange: prevVhyg !== 0 ? ((vhygPrice - prevVhyg) / prevVhyg) * 100 : 0,
+      priceA,
+      priceB,
+      changeA: prevA !== 0 ? ((priceA - prevA) / prevA) * 100 : 0,
+      changeB: prevB !== 0 ? ((priceB - prevB) / prevB) * 100 : 0,
     };
   });
 
-  const goldPrices = commonDates.map((d) => goldMap.get(d) || 0);
-  const vhygPrices = commonDates.map((d) => vhygDates.get(d) || 0);
+  const pricesA = commonDates.map((d) => mapA.get(d) || 0);
+  const pricesB = commonDates.map((d) => mapB.get(d) || 0);
 
-  const latestGold = goldPrices[goldPrices.length - 1];
-  const latestVhyg = vhygPrices[vhygPrices.length - 1];
-
-  const gold30 = goldPrices[goldPrices.length - 31] || goldPrices[0];
-  const vhyg30 = vhygPrices[vhygPrices.length - 31] || vhygPrices[0];
+  const latestA = pricesA[pricesA.length - 1];
+  const latestB = pricesB[pricesB.length - 1];
+  const a30 = pricesA[pricesA.length - 31] || pricesA[0];
+  const b30 = pricesB[pricesB.length - 31] || pricesB[0];
 
   const metrics: MetricsData = {
-    goldCurrentPrice: latestGold,
-    vhygCurrentPrice: latestVhyg,
-    gold30dReturn: gold30 ? ((latestGold - gold30) / gold30) * 100 : 0,
-    vhyg30dReturn: vhyg30 ? ((latestVhyg - vhyg30) / vhyg30) * 100 : 0,
-    gold90dReturn: goldPrices[0] ? ((latestGold - goldPrices[0]) / goldPrices[0]) * 100 : 0,
-    vhyg90dReturn: vhygPrices[0] ? ((latestVhyg - vhygPrices[0]) / vhygPrices[0]) * 100 : 0,
-    goldVolatility: calculateVolatility(goldPrices),
-    vhygVolatility: calculateVolatility(vhygPrices),
-    correlationCoeff: calculateCorrelation(goldPrices, vhygPrices),
-    ratio: latestVhyg !== 0 ? latestGold / latestVhyg : 0,
+    symbolA,
+    symbolB,
+    currentPriceA: latestA,
+    currentPriceB: latestB,
+    return30dA: a30 ? ((latestA - a30) / a30) * 100 : 0,
+    return30dB: b30 ? ((latestB - b30) / b30) * 100 : 0,
+    return90dA: pricesA[0] ? ((latestA - pricesA[0]) / pricesA[0]) * 100 : 0,
+    return90dB: pricesB[0] ? ((latestB - pricesB[0]) / pricesB[0]) * 100 : 0,
+    volatilityA: calculateVolatility(pricesA),
+    volatilityB: calculateVolatility(pricesB),
+    correlationCoeff: calculateCorrelation(pricesA, pricesB),
+    ratio: latestB !== 0 ? latestA / latestB : 0,
   };
 
-  void vhygMap; // suppress unused warning
   return { chartData, metrics };
 }

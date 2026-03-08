@@ -14,6 +14,8 @@ import { PriceData } from "@/lib/types";
 
 interface PriceChartProps {
   data: PriceData[];
+  symbolA: string;
+  symbolB: string;
 }
 
 function formatDate(dateStr: string): string {
@@ -21,15 +23,14 @@ function formatDate(dateStr: string): string {
   return date.toLocaleDateString("en-GB", { month: "short", day: "numeric" });
 }
 
-export default function PriceChart({ data }: PriceChartProps) {
-  // Normalise prices to 100 at start for comparison
-  const firstGold = data[0]?.goldPrice || 1;
-  const firstVhyg = data[0]?.vhygPrice || 1;
+export default function PriceChart({ data, symbolA, symbolB }: PriceChartProps) {
+  const firstA = data[0]?.priceA || 1;
+  const firstB = data[0]?.priceB || 1;
 
   const normalised = data.map((d) => ({
     date: formatDate(d.date),
-    Gold: parseFloat(((d.goldPrice / firstGold) * 100).toFixed(2)),
-    VHYG: parseFloat(((d.vhygPrice / firstVhyg) * 100).toFixed(2)),
+    [symbolA]: parseFloat(((d.priceA / firstA) * 100).toFixed(2)),
+    [symbolB]: parseFloat(((d.priceB / firstB) * 100).toFixed(2)),
   }));
 
   return (
@@ -57,14 +58,14 @@ export default function PriceChart({ data }: PriceChartProps) {
           <Legend />
           <Line
             type="monotone"
-            dataKey="Gold"
+            dataKey={symbolA}
             stroke="#f59e0b"
             strokeWidth={2}
             dot={false}
           />
           <Line
             type="monotone"
-            dataKey="VHYG"
+            dataKey={symbolB}
             stroke="#3b82f6"
             strokeWidth={2}
             dot={false}

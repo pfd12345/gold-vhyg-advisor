@@ -12,18 +12,21 @@ export async function POST(request: Request) {
     const metrics: MetricsData = body.metrics;
     const newsContext: string = body.newsContext || "";
 
-    const prompt = `You are a financial advisor specialising in tactical asset allocation between gold and global equity ETFs.
+    const symA = metrics.symbolA;
+    const symB = metrics.symbolB;
 
-Current market data:
-- Gold (GLD ETF) price: $${metrics.goldCurrentPrice.toFixed(2)}
-- VHYG (Vanguard FTSE All-World ETF) price: $${metrics.vhygCurrentPrice.toFixed(2)}
-- Gold/VHYG ratio: ${metrics.ratio.toFixed(4)}
-- Gold 30-day return: ${metrics.gold30dReturn.toFixed(2)}%
-- VHYG 30-day return: ${metrics.vhyg30dReturn.toFixed(2)}%
-- Gold 90-day return: ${metrics.gold90dReturn.toFixed(2)}%
-- VHYG 90-day return: ${metrics.vhyg90dReturn.toFixed(2)}%
-- Gold annualised volatility: ${metrics.goldVolatility.toFixed(2)}%
-- VHYG annualised volatility: ${metrics.vhygVolatility.toFixed(2)}%
+    const prompt = `You are a financial advisor specialising in tactical asset allocation between two assets.
+
+Current market data for ${symA} vs ${symB}:
+- ${symA} price: $${metrics.currentPriceA.toFixed(2)}
+- ${symB} price: $${metrics.currentPriceB.toFixed(2)}
+- ${symA}/${symB} ratio: ${metrics.ratio.toFixed(4)}
+- ${symA} 30-day return: ${metrics.return30dA.toFixed(2)}%
+- ${symB} 30-day return: ${metrics.return30dB.toFixed(2)}%
+- ${symA} 90-day return: ${metrics.return90dA.toFixed(2)}%
+- ${symB} 90-day return: ${metrics.return90dB.toFixed(2)}%
+- ${symA} annualised volatility: ${metrics.volatilityA.toFixed(2)}%
+- ${symB} annualised volatility: ${metrics.volatilityB.toFixed(2)}%
 - 90-day correlation: ${metrics.correlationCoeff.toFixed(4)}
 
 Recent news context:
@@ -31,13 +34,14 @@ ${newsContext || "No recent news available."}
 
 Based on this data, provide a swap recommendation in the following JSON format ONLY (no other text):
 {
-  "action": "SWAP_TO_GOLD" | "SWAP_TO_VHYG" | "HOLD" | "REBALANCE",
+  "action": "SWAP_TO_A" | "SWAP_TO_B" | "HOLD" | "REBALANCE",
   "confidence": "HIGH" | "MEDIUM" | "LOW",
   "reasoning": "2-3 sentence explanation of the recommendation",
   "keyFactors": ["factor 1", "factor 2", "factor 3"],
   "riskWarning": "One sentence risk warning appropriate to this recommendation"
 }
 
+Where SWAP_TO_A means swap into ${symA} and SWAP_TO_B means swap into ${symB}.
 Consider: momentum, relative performance, volatility regime, correlation trends, and news sentiment.`;
 
     const message = await client.messages.create({
@@ -51,7 +55,6 @@ Consider: momentum, relative performance, volatility regime, correlation trends,
       throw new Error("Unexpected response format from Claude");
     }
 
-    // Extract JSON from response
     const jsonMatch = content.text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       throw new Error("Could not parse recommendation JSON");

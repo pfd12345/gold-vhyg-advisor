@@ -38,63 +38,64 @@ function MetricCard({
 export default function MetricsGrid({ metrics }: MetricsGridProps) {
   const fmt = (n: number, dec = 2) => n.toFixed(dec);
   const pct = (n: number) => `${n >= 0 ? "+" : ""}${fmt(n)}%`;
+  const { symbolA, symbolB } = metrics;
 
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-gray-800">Market Metrics</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <MetricCard
-          label="Gold (GLD) Price"
-          value={`$${fmt(metrics.goldCurrentPrice)}`}
+          label={`${symbolA} Price`}
+          value={`$${fmt(metrics.currentPriceA)}`}
           subtitle="Current"
           positive={null}
         />
         <MetricCard
-          label="VHYG Price"
-          value={`$${fmt(metrics.vhygCurrentPrice)}`}
+          label={`${symbolB} Price`}
+          value={`$${fmt(metrics.currentPriceB)}`}
           subtitle="Current"
           positive={null}
         />
         <MetricCard
-          label="Gold 30d Return"
-          value={pct(metrics.gold30dReturn)}
-          positive={metrics.gold30dReturn >= 0}
+          label={`${symbolA} 30d Return`}
+          value={pct(metrics.return30dA)}
+          positive={metrics.return30dA >= 0}
         />
         <MetricCard
-          label="VHYG 30d Return"
-          value={pct(metrics.vhyg30dReturn)}
-          positive={metrics.vhyg30dReturn >= 0}
+          label={`${symbolB} 30d Return`}
+          value={pct(metrics.return30dB)}
+          positive={metrics.return30dB >= 0}
         />
         <MetricCard
-          label="Gold 90d Return"
-          value={pct(metrics.gold90dReturn)}
-          positive={metrics.gold90dReturn >= 0}
+          label={`${symbolA} 90d Return`}
+          value={pct(metrics.return90dA)}
+          positive={metrics.return90dA >= 0}
         />
         <MetricCard
-          label="VHYG 90d Return"
-          value={pct(metrics.vhyg90dReturn)}
-          positive={metrics.vhyg90dReturn >= 0}
+          label={`${symbolB} 90d Return`}
+          value={pct(metrics.return90dB)}
+          positive={metrics.return90dB >= 0}
         />
         <MetricCard
-          label="Gold Volatility"
-          value={`${fmt(metrics.goldVolatility)}%`}
+          label={`${symbolA} Volatility`}
+          value={`${fmt(metrics.volatilityA)}%`}
           subtitle="Annualised"
           positive={null}
         />
         <MetricCard
-          label="VHYG Volatility"
-          value={`${fmt(metrics.vhygVolatility)}%`}
+          label={`${symbolB} Volatility`}
+          value={`${fmt(metrics.volatilityB)}%`}
           subtitle="Annualised"
           positive={null}
         />
         <MetricCard
           label="Correlation (90d)"
           value={fmt(metrics.correlationCoeff, 4)}
-          subtitle="Gold vs VHYG"
+          subtitle={`${symbolA} vs ${symbolB}`}
           positive={null}
         />
         <MetricCard
-          label="Gold/VHYG Ratio"
+          label={`${symbolA}/${symbolB} Ratio`}
           value={fmt(metrics.ratio, 4)}
           subtitle="Price ratio"
           positive={null}
